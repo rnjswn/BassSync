@@ -28,7 +28,6 @@ BassSync/
 
 * Python 3.10 이상
 * `ffmpeg` (음원 추출용, 시스템 `PATH`에 등록 필요)
-* *(권장)* `deno` (`yt-dlp` YouTube JS 챌린지 처리용)
 
 ```bash
 git clone https://github.com/rnjswn/BassSync.git
