@@ -93,7 +93,7 @@ def play_project(args: argparse.Namespace) -> int:
     print(f"로컬 음원: {audio_path}")
 
     command = [
-        sys.executable, "-m", "youtube.youtube_player", str(video_id),
+        sys.executable, "-m", "player",
         "--audio", str(audio_path),
         "--pdf", str(required["pdf"]),
         "--timing", str(required["timing"]),
