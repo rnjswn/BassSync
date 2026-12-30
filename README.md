@@ -31,7 +31,7 @@ BassSync/
 * *(권장)* `deno` (`yt-dlp` YouTube JS 챌린지 처리용)
 
 ```bash
-git clone [https://github.com/](https://github.com/)<rnjswn>/BassSync.git
+git clone https://github.com/rnjswn/BassSync.git
 cd BassSync
 pip install -r requirements.txt
 ```
