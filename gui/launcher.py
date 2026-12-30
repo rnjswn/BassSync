@@ -86,7 +86,7 @@ class LauncherWindow(QMainWindow):
 
         self.refresh_button = QPushButton("새로고침")
         self.refresh_button.setFixedHeight(36)
-        self.refresh_button.clicked.connect(self.refresh_projects)
+        self.refresh_button.clicked.connect(lambda: self.refresh_projects())
 
         header_row = QHBoxLayout()
         header_row.addLayout(header_text, 1)
@@ -271,7 +271,7 @@ class LauncherWindow(QMainWindow):
 
         self._all_entries = entries
         self._apply_filter()
-        if select_dir is not None:
+        if isinstance(select_dir, Path):
             self._select_project_dir(select_dir)
         self.status_label.setText(f"총 {len(entries)}개의 프로젝트")
 

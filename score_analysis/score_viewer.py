@@ -31,8 +31,8 @@ TAB_COUNT = 4
 
 # 공통 레이아웃 (PDF point 단위)
 # 오선 위쪽 여백은 각 악보의 코드명/볼타 괄호 높이에 맞춰 아래 범위 내에서 자동 산출한다.
-MIN_TOP_MARGIN_PT = 24.0
-MAX_TOP_MARGIN_PT = 40.0
+MIN_TOP_MARGIN_PT = 18.0
+MAX_TOP_MARGIN_PT = 31.0
 TOP_CONTENT_PADDING_PT = 4.0
 PREV_SYSTEM_CLEARANCE_PT = 6.0
 
@@ -55,7 +55,7 @@ WATERMARK_LUMA_CUTOFF = 195
 # 원본 이미지 기준 겹침 픽셀 수
 WARP_OVERLAP_PX = 1.5
 
-RENDER_VERSION = "8.4-high-contrast-monochrome"
+RENDER_VERSION = "8.6-balanced-top-crop"
 
 # tab_renderer가 글꼴 측정을 할 수 있도록 Qt GUI 애플리케이션 참조를 유지한다.
 _QT_APPLICATION = None
@@ -687,7 +687,7 @@ def prepare_global_layout(document, systems, common_x0, common_x1):
 
     for item in prepared:
         staff_top = item["staff_lines"][0]
-        available_top = max(12.0, staff_top - item["prev_bottom"])
+        available_top = max(12.0, staff_top - item["prev_bottom"] - 7.0)
         actual_top_margin = min(common_top_margin, available_top)
         item["crop_top"] = max(0.0, staff_top - actual_top_margin)
 
