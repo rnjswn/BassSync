@@ -736,9 +736,17 @@ def resolve_structure(
     first_ending_start, first_evidence = select_single_marker(
         ending_labels["1"], "1번 엔딩 표기", first_ending_override
     )
-    second_ending_start, second_evidence = select_single_marker(
-        ending_labels["2"], "2번 엔딩 표기", second_ending_override
-    )
+    if second_ending_override is None and not ending_labels["2"] and repeat_end + 1 <= measure_count:
+        second_ending_start = repeat_end + 1
+        second_evidence = {
+            "measure_no": second_ending_start,
+            "detection_method": "inferred from repeat_end + 1 (fallback)",
+        }
+        print(f"[자동 보정] 2번 엔딩 표기가 미검출되어 반복 종료 다음 마디({second_ending_start}마디)로 자동 추론합니다.")
+    else:
+        second_ending_start, second_evidence = select_single_marker(
+            ending_labels["2"], "2번 엔딩 표기", second_ending_override
+        )
 
     if not (1 <= repeat_start < first_ending_start <= repeat_end < second_ending_start <= measure_count):
         raise StructureAnalysisError(
