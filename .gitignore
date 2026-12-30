@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets & Environment
+.env
+
+# Copyrighted scores, extracted audio, local DB & caches
+scores/
+projects/
+cache/
+basssync.db
+*.pdf
+*.mxl
+*.mp3
+*.wav
+*.webm
+*.mp4
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
