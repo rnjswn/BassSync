@@ -8,7 +8,7 @@ from typing import Any
 from common.io import safe_slug, sha256_file, write_json_atomic
 from paths import BASE_DIR, PROJECTS_DIR
 
-DEFAULT_SCALE = 2.0
+DEFAULT_SCALE = 3.0
 
 
 def project_paths(project_dir: Path) -> dict[str, Path]:

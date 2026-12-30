@@ -58,11 +58,11 @@ STRING_ORDER = ("G", "D", "A", "E")
 STRING_TO_ROW = {name: index for index, name in enumerate(STRING_ORDER)}
 
 # 렌더링 세부 설정 (픽셀 단위, 기준 scale=2.0)
-LINE_WIDTH_PX = 1.25
-BARLINE_WIDTH_PX = 1.0
-FRET_FONT_BASE_PX = 9
-TECHNIQUE_FONT_BASE_PX = 8
-FRET_BOX_HORIZONTAL_PADDING_PX = 2.0
+LINE_WIDTH_PX = 1.15
+BARLINE_WIDTH_PX = 1.2
+FRET_FONT_BASE_PX = 13.5
+TECHNIQUE_FONT_BASE_PX = 9.5
+FRET_BOX_HORIZONTAL_PADDING_PX = 3.0
 FRET_BOX_VERTICAL_PADDING_PX = 0.5
 
 
@@ -643,7 +643,7 @@ def draw_tab(
         raise TabRenderError("TAB 수평선의 Y 좌표가 오름차순이 아닙니다.")
 
     # A. TAB 4개 수평선은 전체 캔버스에 공통 Y 좌표로 한 번만 그린다.
-    line_pen = QPen(QColor(0, 0, 0, 255))
+    line_pen = QPen(QColor(152, 158, 168, 255))
     line_pen.setWidthF(max(1.0, LINE_WIDTH_PX * scale / 2.0))
     line_pen.setCosmetic(False)
     painter.setPen(line_pen)
@@ -684,9 +684,9 @@ def draw_tab(
     )
 
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-    bar_pen = QPen(QColor(0, 0, 0, 255))
-    bar_pen.setWidth(1)
-    bar_pen.setCosmetic(True)
+    bar_pen = QPen(QColor(75, 80, 90, 255))
+    bar_pen.setWidthF(max(1.0, BARLINE_WIDTH_PX * scale / 2.0))
+    bar_pen.setCosmetic(False)
     painter.setPen(bar_pen)
 
     line_top = round(y_pixels[0] - 1.5 * scale)
@@ -699,9 +699,15 @@ def draw_tab(
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
     # C. 프렛 숫자. 숫자 아래의 TAB 선을 흰색으로 가려 읽기 쉽게 한다.
-    fret_font = QFont("Arial")
+    tab_line_gap = min(
+        (y_pixels[i + 1] - y_pixels[i] for i in range(len(y_pixels) - 1)),
+        default=16.0 * scale / 2.0,
+    )
+    fret_font = QFont("Segoe UI")
     fret_font.setBold(True)
-    fret_font.setPixelSize(max(8, round(FRET_FONT_BASE_PX * scale / 2.0)))
+    target_fret_px = round(FRET_FONT_BASE_PX * scale / 2.0)
+    max_fret_px = max(10, round(tab_line_gap * 0.90))
+    fret_font.setPixelSize(max(10, min(target_fret_px, max_fret_px)))
     painter.setFont(fret_font)
     metrics = QFontMetricsF(fret_font)
 
@@ -720,7 +726,7 @@ def draw_tab(
         )
 
         painter.fillRect(box, QColor(255, 255, 255, 255))
-        painter.setPen(QPen(QColor(0, 0, 0, 255)))
+        painter.setPen(QPen(QColor(15, 15, 15, 255)))
         painter.drawText(box, Qt.AlignmentFlag.AlignCenter, fret)
 
     # D. 해머온 표시: 시작/도착 이벤트가 같은 현에 있고 H 연결이 확인될 때만 표시.
@@ -728,7 +734,7 @@ def draw_tab(
     for event in events:
         by_measure_string[(event["measure_no"], event["string_name"])].append(event)
 
-    technique_font = QFont("Arial")
+    technique_font = QFont("Segoe UI")
     technique_font.setBold(True)
     technique_font.setPixelSize(max(7, round(TECHNIQUE_FONT_BASE_PX * scale / 2.0)))
     painter.setFont(technique_font)
@@ -746,18 +752,18 @@ def draw_tab(
                 continue
 
             x_mid = (float(event["x"]) + float(next_event["x"])) / 2.0
-            y = y_pixels[event["string_row"]] - 7.0 * scale / 2.0
+            y = y_pixels[event["string_row"]] - max(7.0 * scale / 2.0, tab_line_gap * 0.52)
             label = "H"
             label_width = QFontMetricsF(technique_font).horizontalAdvance(label)
             label_rect = QRectF(x_mid - label_width / 2.0 - 1,
                                 y - 5.0, label_width + 2, 10.0)
             painter.fillRect(label_rect, QColor(255, 255, 255, 255))
-            painter.setPen(QPen(QColor(0, 0, 0, 255)))
+            painter.setPen(QPen(QColor(45, 45, 45, 255)))
             painter.drawText(label_rect, Qt.AlignmentFlag.AlignCenter, label)
 
     # E. 선택적으로 현 이름을 왼쪽에 표시한다.
     if draw_string_labels:
-        label_font = QFont("Arial")
+        label_font = QFont("Segoe UI")
         label_font.setBold(True)
         label_font.setPixelSize(max(8, round(8 * scale / 2.0)))
         painter.setFont(label_font)

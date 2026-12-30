@@ -25,7 +25,7 @@ TIMING_JSON_PATH = PROJECT_ROOT / "tab_timing" / "tab_timing.json"
 TAB_MAP_JSON_PATH = PROJECT_ROOT / "tab_measure_mapping" / "tab_measure_map.json"
 TAB_OUTPUT_DIR = PROJECT_ROOT / "tab_rendering"
 
-DEFAULT_SCALE = 2.0
+DEFAULT_SCALE = 3.0
 STAFF_COUNT = 5
 TAB_COUNT = 4
 
@@ -36,9 +36,9 @@ MAX_TOP_MARGIN_PT = 40.0
 TOP_CONTENT_PADDING_PT = 4.0
 PREV_SYSTEM_CLEARANCE_PT = 6.0
 
-TAB_TOP_PADDING_PT = 6.0
-TAB_BOTTOM_PADDING_PT = 6.0
-SYSTEM_GAP_PT = 2.0
+TAB_TOP_PADDING_PT = 9.0
+TAB_BOTTOM_PADDING_PT = 9.0
+SYSTEM_GAP_PT = 4.0
 CONNECTOR_WIDTH_PT = 12.0
 
 # 반복 높은음자리표 및 시작 세로선 제거
@@ -48,14 +48,14 @@ BARLINE_MASK_WIDTH_PT = 2.0
 
 # 워터마크 및 불투명 배경 제거 임계값 (0=검정, 255=흰색)
 # 195 이상(흰 배경 + 연보라/연회색 워터마크)은 완전 투명, 45 이하(검은 악보 잉크)는 100% 불투명
-INK_BLACK_CUTOFF = 45
+INK_BLACK_CUTOFF = 100
 WATERMARK_LUMA_CUTOFF = 195
 
 # 이미지 워핑 구간의 경계에서 래스터 틈을 방지하기 위한
 # 원본 이미지 기준 겹침 픽셀 수
 WARP_OVERLAP_PX = 1.5
 
-RENDER_VERSION = "8.3-watermark-clean-and-dynamic-top-margin"
+RENDER_VERSION = "8.4-high-contrast-monochrome"
 
 # tab_renderer가 글꼴 측정을 할 수 있도록 Qt GUI 애플리케이션 참조를 유지한다.
 _QT_APPLICATION = None
@@ -702,10 +702,13 @@ def prepare_global_layout(document, systems, common_x0, common_x1):
     ]
 
     # C. TAB의 각 선도 개별 상대 위치를 중앙값으로 계산
-    canonical_tab_offsets = [
+    raw_tab_offsets = [
         statistics.median(row[i] for row in tab_offsets)
         for i in range(TAB_COUNT)
     ]
+    base_tab_gap = (raw_tab_offsets[-1] - raw_tab_offsets[0]) / max(1, TAB_COUNT - 1)
+    expanded_tab_gap = max(8.5, base_tab_gap * 1.35)
+    canonical_tab_offsets = [expanded_tab_gap * i for i in range(TAB_COUNT)]
     canonical_staff_to_tab_gap = statistics.median(staff_to_tab_gaps)
 
     for item in prepared:
@@ -1194,7 +1197,7 @@ def combine_systems(panels, prepared_systems, common_x0, common_x1,
         raise RuntimeError("전체 악보 합성 실패")
 
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-    painter.setPen(QPen(QColor(0, 0, 0), 1.0))
+    painter.setPen(QPen(QColor(30, 30, 30), max(1.0, 0.55 * scale)))
 
     global_staff_y = [
         round(float(y) * scale)

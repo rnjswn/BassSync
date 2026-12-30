@@ -18,7 +18,7 @@ from player.sync_anchors import (
 from player.window import BassSyncWindow
 from sync.timing_data import TimingData
 
-DEFAULT_RENDER_SCALE = 2.0
+DEFAULT_RENDER_SCALE = 3.0
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -33,14 +33,17 @@ from player.sync_anchors import (
 )
 from sync.timing_data import TimingData
 
-VISIBLE_MEASURE_COUNT = 4
+DEFAULT_VISIBLE_MEASURES = 2.6
+MIN_VISIBLE_MEASURES = 1.4
+MAX_VISIBLE_MEASURES = 5.0
+ZOOM_STEP_MEASURES = 0.3
 POLL_INTERVAL_MS = 100
 VOLUME_STEP_PERCENT = 5
 PLAYHEAD_ANCHOR_RATIO = 0.28  # 재생 중 막대가 머무는 화면 가로 위치 (왼쪽 28%)
 
 
 class BassSyncWindow(QMainWindow):
-    """로컬 오디오 재생, 반응형 악보 스크롤, 다중 싱크 앵커 및 음량 제어를 담당하는 메인 창."""
+    """로컬 오디오 재생, 반응형 악보 스크롤, 확대/축소, 다중 싱크 앵커 및 음량 제어를 담당하는 메인 창."""
 
     def __init__(
         self,
@@ -88,16 +91,14 @@ class BassSyncWindow(QMainWindow):
         )
         self._is_muted = self._volume_percent == 0
 
-        # 곡 전체 마디 폭 중앙값 기준으로 한 화면에 보일 악보 구간 폭 고정
+        # 곡 전체 마디 폭 중앙값 기준으로 화면에 표시할 악보 폭 계산
         widths = sorted(
             float(pos["right"]) - float(pos["left"])
             for pos in self.measure_positions.values()
         )
-        median_w = widths[len(widths) // 2] if widths else 250.0
-        target_crop = float(median_w * min(VISIBLE_MEASURE_COUNT, self.measure_count))
-        self._fixed_crop_width = max(
-            1.0, min(target_crop, float(self.base_score_pixmap.width()))
-        )
+        self._median_measure_width = widths[len(widths) // 2] if widths else 250.0
+        self._visible_measures = min(DEFAULT_VISIBLE_MEASURES, float(max(1, self.measure_count)))
+        self._fixed_crop_width = self._compute_crop_width()
 
         self._crop_left = 0.0
         self._current_pass_no = 1
@@ -129,14 +130,15 @@ class BassSyncWindow(QMainWindow):
 
     def _build_ui(self) -> None:
         self.score_canvas = ScoreCanvas()
+        self.score_canvas.zoom_requested.connect(self.step_zoom)
 
         self.status_label = QLabel(
-            "Space: 재생/일시정지 | ←/→: ±3초 | ↑/↓: 음량 | M: 음소거 | 1: 1마디 | L: 첫 가사 | A: 앵커"
+            "Space: 재생/일시정지 | ←/→: ±3초 | ↑/↓: 음량 | +/- 또는 Ctrl+휠: 확대/축소 | 1: 1마디 | L: 첫 가사 | A: 앵커"
         )
         self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.status_label.setMinimumHeight(34)
 
-        # 1행: 재생 및 음량 컨트롤
+        # 1행: 재생, 음량 및 확대/축소 컨트롤
         self.play_button = QPushButton("재생")
         self.play_button.setFixedWidth(80)
         self.play_button.clicked.connect(self.toggle_playback)
@@ -170,13 +172,27 @@ class BassSyncWindow(QMainWindow):
         self.volume_slider = QSlider(Qt.Orientation.Horizontal)
         self.volume_slider.setRange(0, 100)
         self.volume_slider.setValue(self._volume_percent)
-        self.volume_slider.setFixedWidth(100)
+        self.volume_slider.setFixedWidth(96)
         self.volume_slider.valueChanged.connect(self.on_volume_changed)
         self.volume_slider.sliderReleased.connect(self.on_volume_slider_released)
 
         self.volume_label = QLabel(f"{self._volume_percent}%")
-        self.volume_label.setFixedWidth(38)
+        self.volume_label.setFixedWidth(36)
         self.volume_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+        self.zoom_out_button = QPushButton("−")
+        self.zoom_out_button.setFixedWidth(30)
+        self.zoom_out_button.setToolTip("악보 축소 (더 많은 마디 표시)")
+        self.zoom_out_button.clicked.connect(lambda: self.step_zoom(-1.0))
+
+        self.zoom_label = QLabel(f"{self._visible_measures:.1f}마디")
+        self.zoom_label.setFixedWidth(54)
+        self.zoom_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.zoom_in_button = QPushButton("+")
+        self.zoom_in_button.setFixedWidth(30)
+        self.zoom_in_button.setToolTip("악보 확대 (더 크게 표시)")
+        self.zoom_in_button.clicked.connect(lambda: self.step_zoom(1.0))
 
         control_row = QHBoxLayout()
         control_row.addWidget(self.play_button)
@@ -188,6 +204,9 @@ class BassSyncWindow(QMainWindow):
         control_row.addWidget(self.mute_button)
         control_row.addWidget(self.volume_slider)
         control_row.addWidget(self.volume_label)
+        control_row.addWidget(self.zoom_out_button)
+        control_row.addWidget(self.zoom_label)
+        control_row.addWidget(self.zoom_in_button)
 
         # 2행: 다중 앵커 & 미세 오프셋 컨트롤
         sync_row = QHBoxLayout()
@@ -264,6 +283,9 @@ class BassSyncWindow(QMainWindow):
         QShortcut(QKeySequence(Qt.Key.Key_1), self).activated.connect(self.sync_to_measure_one)
         QShortcut(QKeySequence(Qt.Key.Key_L), self).activated.connect(self.sync_to_first_lyric)
         QShortcut(QKeySequence(Qt.Key.Key_A), self).activated.connect(self.add_anchor_at_current_position)
+        QShortcut(QKeySequence(Qt.Key.Key_Plus), self).activated.connect(lambda: self.step_zoom(1.0))
+        QShortcut(QKeySequence(Qt.Key.Key_Equal), self).activated.connect(lambda: self.step_zoom(1.0))
+        QShortcut(QKeySequence(Qt.Key.Key_Minus), self).activated.connect(lambda: self.step_zoom(-1.0))
 
     def _init_media_player(self) -> None:
         self.audio_output = QAudioOutput(self)
@@ -460,8 +482,30 @@ class BassSyncWindow(QMainWindow):
         self.update_from_playback_time(smooth_t, state_code)
 
     # --------------------------------------------------------
-    # 렌더링 및 상태 표시
+    # 확대/축소, 렌더링 및 상태 표시
     # --------------------------------------------------------
+
+    def _compute_crop_width(self) -> float:
+        target = self._median_measure_width * min(self._visible_measures, float(self.measure_count))
+        return max(1.0, min(target, float(self.base_score_pixmap.width())))
+
+    def step_zoom(self, direction: float) -> None:
+        """direction > 0: 확대(마디 수 감소), direction < 0: 축소(마디 수 증가)."""
+        delta = -ZOOM_STEP_MEASURES if direction > 0 else ZOOM_STEP_MEASURES
+        max_visible = min(MAX_VISIBLE_MEASURES, float(max(1, self.measure_count)))
+        new_val = round(
+            max(MIN_VISIBLE_MEASURES, min(max_visible, self._visible_measures + delta)),
+            1,
+        )
+        if abs(new_val - self._visible_measures) < 1e-6:
+            return
+        self._visible_measures = new_val
+        self._fixed_crop_width = self._compute_crop_width()
+        self.zoom_label.setText(f"{self._visible_measures:.1f}마디")
+        self.update_from_playback_time(
+            self.clock.current_time(),
+            1 if self.clock.is_playing else 2,
+        )
 
     def _render_viewport(
         self,
@@ -612,3 +656,10 @@ class BassSyncWindow(QMainWindow):
         self.status_label.setText(
             self._format_status_text(audio_time, score_time, state, player_state)
         )
+
+    def closeEvent(self, event) -> None:  # noqa: N802
+        self.timer.stop()
+        self.playhead_timer.stop()
+        self.media_player.stop()
+        self._save_preferences()
+        super().closeEvent(event)

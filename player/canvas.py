@@ -2,18 +2,20 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QLineF, QRectF, Qt
+from PySide6.QtCore import QLineF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-PLAYHEAD_COLOR = QColor(230, 35, 45, 225)
+PLAYHEAD_COLOR = QColor(220, 38, 38, 225)
 PLAYHEAD_WIDTH = 2.0
-CANVAS_MARGIN_X = 12.0
-CANVAS_MARGIN_Y = 8.0
+CANVAS_MARGIN_X = 8.0
+CANVAS_MARGIN_Y = 4.0
 
 
 class ScoreCanvas(QWidget):
     """창 크기에 비례해 Aspect-Fit으로 확대·축소되는 60fps 연속 스크롤 악보 캔버스."""
+
+    zoom_requested = Signal(float)  # +1.0 확대(마디 수 감소), -1.0 축소(마디 수 증가)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -23,7 +25,7 @@ class ScoreCanvas(QWidget):
         self._playhead_full_x: float | None = None
         self._last_frame_key: tuple[int, float, float, float | None] | None = None
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.setMinimumSize(480, 160)
+        self.setMinimumSize(480, 180)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
 
     def set_frame(
@@ -51,6 +53,15 @@ class ScoreCanvas(QWidget):
         self._playhead_full_x = None if playhead_full_x is None else float(playhead_full_x)
         self._last_frame_key = frame_key
         self.update()
+
+    def wheelEvent(self, event) -> None:  # noqa: N802
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            delta = event.angleDelta().y()
+            if delta != 0:
+                self.zoom_requested.emit(1.0 if delta > 0 else -1.0)
+                event.accept()
+                return
+        super().wheelEvent(event)
 
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
@@ -85,7 +96,7 @@ class ScoreCanvas(QWidget):
                     local_x = offset_x + min(src_w, max(0.0, rel_x)) * scale
                     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
                     pen = QPen(PLAYHEAD_COLOR)
-                    pen.setWidthF(max(PLAYHEAD_WIDTH, min(4.0, PLAYHEAD_WIDTH * scale)))
+                    pen.setWidthF(max(PLAYHEAD_WIDTH, min(3.5, PLAYHEAD_WIDTH * scale)))
                     pen.setCosmetic(True)
                     painter.setPen(pen)
                     painter.drawLine(QLineF(local_x, offset_y, local_x, offset_y + draw_h))
