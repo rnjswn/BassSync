@@ -14,7 +14,7 @@ from PySide6.QtGui import QImage, QPainter, QPen, QColor, QGuiApplication
 # BassSync: 원본 PDF의 일반 악보 + 새로 생성한 TAB 오버레이
 # ============================================================
 
-# 프로젝트 최상위 폴더 (D:\Bass)
+# 프로젝트 최상위 폴더
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 DB_PATH = PROJECT_ROOT / "basssync.db"

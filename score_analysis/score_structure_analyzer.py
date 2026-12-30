@@ -33,7 +33,7 @@ TAB/보컬 추출 파일이나 기존 데이터베이스를 수정하지 않습�
 # 기본 경로 및 박자표 기본값
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_PDF = PROJECT_ROOT / "scores" / "Hikoutei(비행정) - 악보바다.pdf"
+DEFAULT_PDF = PROJECT_ROOT / "scores" / "sample_score.pdf"
 from paths import DB_PATH as DEFAULT_DB
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "score_structure"
 

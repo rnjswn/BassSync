@@ -33,7 +33,7 @@ from paths import DB_PATH as DEFAULT_DB
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-DEFAULT_PDF = PROJECT_ROOT / "scores" / "Hikoutei(비행정) - 악보바다.pdf"
+DEFAULT_PDF = PROJECT_ROOT / "scores" / "sample_score.pdf"
 DEFAULT_TAB_JSON = PROJECT_ROOT / "tab_extraction" / "tab_extraction.json"
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "tab_measure_mapping"
 

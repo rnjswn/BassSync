@@ -27,7 +27,7 @@ import pymupdf
 # ============================================================
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-PDF_PATH = PROJECT_ROOT / "scores" / "Hikoutei(비행정) - 악보바다.pdf"
+PDF_PATH = PROJECT_ROOT / "scores" / "sample_score.pdf"
 OUTPUT_DIR = PROJECT_ROOT / "tab_extraction"
 
 # TAB fret digits in this PDF use a Verdana-family font.

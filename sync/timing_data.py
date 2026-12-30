@@ -45,7 +45,7 @@ class TimingData:
             raise TimingDataError("PDF 렌더링 배율은 0보다 커야 합니다.")
 
         # 사용자가 경로를 지정하지 않으면 프로젝트 기본 위치를 자동 탐색한다.
-        # 예: D:\Bass\tab_timing\tab_timing.json -> D:\Bass\score_timeline\common_timeline.json
+        # 예: <project_root>\\tab_timing\tab_timing.json -> <project_root>\\score_timeline\common_timeline.json
         if common_timeline_json_path is None:
             inferred = (
                 self.timing_json_path.parent.parent
@@ -442,7 +442,7 @@ class TimingData:
                 raw_path = self.pdf_path.parent.parent / raw_path
             candidates.append(raw_path)
 
-        # D:\Bass\scores\score.pdf -> D:\Bass\basssync.db
+        # <project_root>\\scores\score.pdf -> <project_root>\\basssync.db
         candidates.append(self.pdf_path.parent.parent / "basssync.db")
         candidates.insert(0, DB_PATH)
         candidates.append(self.pdf_path.parent / "basssync.db")

@@ -42,7 +42,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PDF = (
     PROJECT_ROOT
     / "scores"
-    / "Hikoutei(비행정) - 악보바다.pdf"
+    / "sample_score.pdf"
 )
 DEFAULT_TIMING_JSON = PROJECT_ROOT / "tab_timing" / "tab_timing.json"
 DEFAULT_MAP_JSON = (

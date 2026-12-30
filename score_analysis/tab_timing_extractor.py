@@ -32,7 +32,7 @@ import pymupdf
 # 기본 경로 및 악보 설정
 # ---------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_PDF = PROJECT_ROOT / "scores" / "Hikoutei(비행정) - 악보바다.pdf"
+DEFAULT_PDF = PROJECT_ROOT / "scores" / "sample_score.pdf"
 DEFAULT_MAP_JSON = PROJECT_ROOT / "tab_measure_mapping" / "tab_measure_map.json"
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "tab_timing"
 DEFAULT_BPM = 80.0

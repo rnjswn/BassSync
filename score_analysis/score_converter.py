@@ -151,7 +151,7 @@ def extract_score_metadata(pdf_path):
     artist = artist_match.group(1).strip()
 
     # 파일 이름에서 곡 제목 추출
-    # 예: Hikoutei(비행정) - 악보바다.pdf
+    # 예: sample_score.pdf
     title = pdf_path.stem.split(" - ")[0].strip()
 
     # 괄호 안의 번역명 제거
