@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from player.canvas import ScoreCanvas
 from player.clock import AudioClock
 from player.curves import ScoreMotionModel
+from player.unrolled_strip import VirtualUnrolledStrip
 from player.sync_anchors import (
     DEFAULT_VOLUME_PERCENT,
     SyncAnchorManager,
@@ -84,6 +85,8 @@ class BassSyncWindow(QMainWindow):
             events_by_id=self.events_by_id,
             timeline_path=timeline_path,
         )
+        strip = VirtualUnrolledStrip(timing_data=timing_data, measure_positions=measure_positions)
+        self.virtual_strip = strip if strip.enabled else None
 
         self._volume_percent = max(0, min(100, int(initial_volume)))
         self._last_nonzero_volume = (
@@ -130,6 +133,10 @@ class BassSyncWindow(QMainWindow):
 
     def _build_ui(self) -> None:
         self.score_canvas = ScoreCanvas()
+        if self.virtual_strip is not None:
+            self.score_canvas.set_virtual_strip(
+                self.virtual_strip, self.base_score_pixmap, self.alt_score_pixmaps
+            )
         self.score_canvas.zoom_requested.connect(self.step_zoom)
 
         self.status_label = QLabel(
@@ -515,7 +522,8 @@ class BassSyncWindow(QMainWindow):
     ) -> None:
         effective_pass = pass_no if pass_no in self.alt_score_pixmaps else 1
         source_pixmap = self.alt_score_pixmaps.get(effective_pass, self.base_score_pixmap)
-        max_crop_left = max(0.0, float(source_pixmap.width()) - self._fixed_crop_width)
+        strip_width = self.virtual_strip.total_width if self.virtual_strip is not None else float(source_pixmap.width())
+        max_crop_left = max(0.0, strip_width - self._fixed_crop_width)
 
         if camera_x is None or not math.isfinite(camera_x):
             crop_left = 0.0
@@ -557,7 +565,11 @@ class BassSyncWindow(QMainWindow):
 
         pass_no = int(state.get("pass_no") or 1)
         playhead_x = self.motion_model.get_playhead_x(state, score_time)
-        camera_x = self.motion_model.get_camera_x(state, score_time, playhead_x)
+        if self.virtual_strip is not None:
+            playhead_x = self.virtual_strip.map_x(state, playhead_x)
+            camera_x = self.virtual_strip.get_camera_x(score_time, playhead_x)
+        else:
+            camera_x = self.motion_model.get_camera_x(state, score_time, playhead_x)
         self._render_viewport(camera_x, playhead_x, pass_no)
 
     def _format_status_text(
@@ -651,7 +663,11 @@ class BassSyncWindow(QMainWindow):
 
         pass_no = int(state.get("pass_no") or 1)
         playhead_x = self.motion_model.get_playhead_x(state, score_time)
-        camera_x = self.motion_model.get_camera_x(state, score_time, playhead_x)
+        if self.virtual_strip is not None:
+            playhead_x = self.virtual_strip.map_x(state, playhead_x)
+            camera_x = self.virtual_strip.get_camera_x(score_time, playhead_x)
+        else:
+            camera_x = self.motion_model.get_camera_x(state, score_time, playhead_x)
         self._render_viewport(camera_x, playhead_x, pass_no)
         self.status_label.setText(
             self._format_status_text(audio_time, score_time, state, player_state)

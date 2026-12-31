@@ -24,9 +24,19 @@ class ScoreCanvas(QWidget):
         self._crop_width = 1.0
         self._playhead_full_x: float | None = None
         self._last_frame_key: tuple[int, float, float, float | None] | None = None
+        self._virtual_strip = None
+        self._base_pixmap = QPixmap()
+        self._alt_pixmaps: dict[int, QPixmap] = {}
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMinimumSize(480, 180)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+
+    def set_virtual_strip(self, virtual_strip, base_pixmap: QPixmap, alt_pixmaps: dict[int, QPixmap]) -> None:
+        self._virtual_strip = virtual_strip
+        self._base_pixmap = base_pixmap
+        self._alt_pixmaps = alt_pixmaps
+        self._last_frame_key = None
+        self.update()
 
     def set_frame(
         self,
@@ -86,9 +96,42 @@ class ScoreCanvas(QWidget):
             offset_y = (float(self.height()) - draw_h) * 0.5
 
             painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-            src_rect = QRectF(self._crop_left, 0.0, src_w, src_h)
-            dst_rect = QRectF(offset_x, offset_y, draw_w, draw_h)
-            painter.drawPixmap(dst_rect, self._source_pixmap, src_rect)
+            if self._virtual_strip is not None and self._virtual_strip.enabled:
+                view_left = self._crop_left
+                view_right = self._crop_left + src_w
+                for seg in self._virtual_strip.segments:
+                    if seg.dst_right <= view_left:
+                        continue
+                    if seg.dst_left >= view_right:
+                        break
+                    vis_l = max(view_left, seg.dst_left)
+                    vis_r = min(view_right, seg.dst_right)
+                    vis_w = vis_r - vis_l
+                    if vis_w <= 0.0:
+                        continue
+                    src_l = seg.src_left + (vis_l - seg.dst_left)
+                    dst_x0 = offset_x + (vis_l - view_left) * scale
+                    dst_x1 = offset_x + (vis_r - view_left) * scale
+                    seg_pix = self._alt_pixmaps.get(seg.pass_no, self._base_pixmap)
+                    painter.drawPixmap(
+                        QRectF(dst_x0, offset_y, dst_x1 - dst_x0, draw_h),
+                        seg_pix,
+                        QRectF(src_l, 0.0, vis_w, src_h),
+                    )
+                    if seg.is_jump_boundary and view_left <= seg.dst_left <= view_right:
+                        bx = offset_x + (seg.dst_left - view_left) * scale
+                        painter.save()
+                        pen = painter.pen()
+                        pen.setColor(QColor(55, 115, 220, 150))
+                        pen.setWidthF(2.0)
+                        pen.setStyle(Qt.PenStyle.DashLine)
+                        painter.setPen(pen)
+                        painter.drawLine(int(round(bx)), int(round(offset_y)), int(round(bx)), int(round(offset_y + draw_h)))
+                        painter.restore()
+            else:
+                src_rect = QRectF(self._crop_left, 0.0, src_w, src_h)
+                dst_rect = QRectF(offset_x, offset_y, draw_w, draw_h)
+                painter.drawPixmap(dst_rect, self._source_pixmap, src_rect)
 
             if self._playhead_full_x is not None:
                 rel_x = self._playhead_full_x - self._crop_left
