@@ -567,7 +567,7 @@ class BassSyncWindow(QMainWindow):
         playhead_x = self.motion_model.get_playhead_x(state, score_time)
         if self.virtual_strip is not None:
             playhead_x = self.virtual_strip.map_x(state, playhead_x)
-            camera_x = self.virtual_strip.get_camera_x(score_time, playhead_x)
+            camera_x = playhead_x
         else:
             camera_x = self.motion_model.get_camera_x(state, score_time, playhead_x)
         self._render_viewport(camera_x, playhead_x, pass_no)
@@ -665,7 +665,7 @@ class BassSyncWindow(QMainWindow):
         playhead_x = self.motion_model.get_playhead_x(state, score_time)
         if self.virtual_strip is not None:
             playhead_x = self.virtual_strip.map_x(state, playhead_x)
-            camera_x = self.virtual_strip.get_camera_x(score_time, playhead_x)
+            camera_x = playhead_x
         else:
             camera_x = self.motion_model.get_camera_x(state, score_time, playhead_x)
         self._render_viewport(camera_x, playhead_x, pass_no)
